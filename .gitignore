@@ -1,2 +1,4 @@
 .ipynb_checkpoints
-Ch9
+*.m4a
+*.mp3
+**/*.mp4
