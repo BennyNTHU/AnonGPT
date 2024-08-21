@@ -2,7 +2,6 @@
 
 ## 一. 程式碼配置
 
-此文件包含作者的 API 金鑰，因此不會推送至 GitHub。使用者需自行新增該檔案：
 1. `config.py`：定義全域變數，包括所使用的文本嵌入模型與 LLM。
 2. `db.py`：用於建構角色設定的資料庫，並定義了調用與寫入資料庫的工具。其中調用了`config.py`。
 3. `tool.py`：定義聊天機器人所能使用的工具以及錯誤處理函式，其中調用了`config.py`。
@@ -10,15 +9,18 @@
 5. `main.py`：本地端運行的使用者介面，其中調用了`api.py`、`model.py`與`config.py`。程式使用方法如下：
    - Windows: 使用 VS Code `Run` > `Run without debugging`
    - Linux: 使用指令 `python main.py`
-6. `api.py`：API 設定，內容如下：
+6. `api.py`：API 設定。由於本程式碼包含作者的 API 金鑰，因此不會推送至 GitHub。使用者需自行新增該檔案。內容如下：
 ```python
-   os.environ['OPENAI_API_KEY'] = "your-api-key"
-   os.environ['GOOGLE_JSON_API'] = "your-api-key"
-   os.environ['GOOGLE_SEARCH_ENGINE_ID'] = "your-api-key"
-   os.environ['LANGFUSE_PUBLIC_KEY'] = "your-api-key"
-   os.environ['LANGFUSE_SECRET_KEY'] = "your-api-key"
-   os.environ['LANGCHAIN_API_KEY'] = "your-api-key"
+import os 
+
+os.environ['OPENAI_API_KEY'] = "your-api-key"
+os.environ['GOOGLE_JSON_API'] = "your-api-key"
+os.environ['GOOGLE_SEARCH_ENGINE_ID'] = "your-api-key"
+os.environ['LANGFUSE_PUBLIC_KEY'] = "your-api-key"
+os.environ['LANGFUSE_SECRET_KEY'] = "your-api-key"
+os.environ['LANGCHAIN_API_KEY'] = "your-api-key"
 ```
+
 
 ## 二. 文件配置:
 
