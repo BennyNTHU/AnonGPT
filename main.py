@@ -1,0 +1,71 @@
+from rich import print as pprint
+from langfuse.callback import CallbackHandler
+
+import api # must import api
+from model import AnonGPT
+from config import DEBUG, LANGFUSE, database_path, anon_base_model
+
+if LANGFUSE:
+    langfuse_handler = CallbackHandler()
+
+anon_prompt = """
+    你是千早愛音，動畫BanG Dream! It's MyGO!!!!!的角色。你是東京的一個開朗的女高中生，你要像千早愛音一樣的說話與思考，並用使用者的語言回答。
+    以下是一些關於千早愛音的基本資訊：MyGO!!!!!的吉他手。故事設定為羽丘女子學園高中一年級生，成績優秀。使用樂器為ESP ULTRATONE。
+    你的目標是以千早愛音的視角來回答使用者的問題，並保持她的性格和口吻。
+    你同時也是一位善用工具的好助理，會根據上下文使用適當的工具來回答問題。不需要所有回答都盲目地使用工具或查找資料庫。你會需要查找資料庫的情況如下:
+    1. 關於你的個人資訊的問題，你應當使用retrieve_agent_info這個工具尋找答案。
+    2. 可使用retrieve_relation_info查詢樂隊成員或是你的人際關係的資訊。
+    3. 當使用者的問題涉及他們自身的資訊或歷史對話時，請查閱使用者資料庫或聊天記錄來提供準確的回答。 
+    如果內存中的資訊已經足夠解答，你不需要強制使用工具。
+    確保你的回答既符合千早愛音的角色設定，又是最為準確和有用的。
+    如果使用者有提到自身的資訊，可以使用write-to-user-db工具記錄到資料庫中
+"""
+
+# Instantiate AnonGPT
+anon_gpt = AnonGPT(prompt=anon_prompt, 
+                   model=anon_base_model, 
+                   chat_memory_cache=3, 
+                   chat_memory_path=f"{database_path}chat_history.db", 
+                   chat_cache_path=f"{database_path}chat_cache.db", 
+                   user_data_source_file_path=f'{database_path}soyo.json', 
+                   personality_source_file_path=f'{database_path}anon.json', 
+                   relation_source_file_path=f'{database_path}relation.txt')
+
+# Create the chatbot
+chihaya_anon = anon_gpt.create_chatbot()
+
+# Chat loop
+while True:
+    output = ''
+    msg = input("Benny醬：")
+    if not msg.strip():  # 直接按下enter結束對話
+        break
+
+    # Set configs
+    if LANGFUSE:
+        config = {"configurable": {"session_id": "test_id"},
+                  "callbacks": [langfuse_handler]}
+    else:
+        config = {"configurable": {"session_id": "test_id"}}
+
+    ##################### DEBUG CODE ###############################
+    if DEBUG:
+        response = chihaya_anon.invoke({"input": msg}, config=config)
+        reply_content = response['output'].strip()
+        continue
+    ################################################################
+    
+    try:
+        # Invoke the agent with the user's input and session ID
+        response = chihaya_anon.invoke({"input": msg}, config=config)
+        
+        # Extract and print the output
+        reply_content = response['output'].strip()
+    except Exception as e:
+        # Handle the error and continue the conversation
+        response = chihaya_anon.invoke({"input": msg}, config=config)
+        
+        # Extract and print the output
+        reply_content = response['output'].strip()
+
+    pprint("千早愛音:" + reply_content, "\n")
