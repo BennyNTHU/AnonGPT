@@ -19,19 +19,19 @@ else:
 
 # path
 
-working_dir = "./processing/"
+working_dir = "./agent/processing/"
 if not os.path.exists(working_dir):
     os.makedirs(working_dir)
 
-output_dir = "./agent_output/"
+output_dir = "./agent/agent_output/"
 if not os.path.exists(output_dir):
     os.makedirs(output_dir)
 
-user_upload = "./user_upload/"
+user_upload = "./agent/user_upload/"
 if not os.path.exists(user_upload):
     os.makedirs(user_upload)
 
-database_path = "./database/"
+database_path = "./agent/database/"
 if not os.path.exists(database_path):
     os.makedirs(database_path)
 

@@ -19,7 +19,7 @@ from langchain.tools import StructuredTool
 from langchain.chains import GraphCypherQAChain
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 
-from langchain.vectorstores import FAISS
+from langchain_community.vectorstores import FAISS
 from langchain.vectorstores.base import VectorStoreRetriever
 
 from langchain_community.graphs import Neo4jGraph
