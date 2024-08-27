@@ -11,13 +11,8 @@ COPY environment.yml .
 RUN conda env create -f environment.yml
 
 # Make sure the environment is activated:
-SHELL ["conda", "run", "-n", "base", "/bin/bash", "-c"]
-
-# Install additional dependencies if needed
-# RUN conda install -n your_env_name <package_name> 
+SHELL ["conda", "activate", "openai"]
 
 # Copy the current directory contents into the container at /app
 COPY . /app
 
-# Command to activate the environment and run the application
-CMD ["conda", "run", "--no-capture-output", "-n", "base", "python", "main.py"]

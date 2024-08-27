@@ -49,3 +49,41 @@ docs/
 
 dev/  
 └──  存放開發使用的 Notebook，不會推送至 GitHub
+
+三. 環境配置
+
+### 1. 使用Docker
+
+使用指令
+
+`sudo docker build -t openai .`
+
+建立Docker容器後，利用
+
+`docker run -it --rm -p 8000:8000 openai`
+
+進入容器，並輸入
+
+`conda activate openai`
+
+後，使用
+
+`python main.py`
+
+即可與愛音對話
+
+### 2. 使用conda
+
+使用指令
+
+`conda env create -f environment.yml`
+
+創建環境，接著輸入
+
+`conda activate openai`
+
+後，使用
+
+`python main.py`
+
+即可與愛音對話
