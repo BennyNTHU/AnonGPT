@@ -3,7 +3,7 @@ from langfuse.callback import CallbackHandler
 
 import api # must import api
 from model import AnonGPT
-from config import DEBUG, LANGFUSE, database_path, anon_base_model
+from config import DEBUG, LANGFUSE, database_path, anon_base_model, MAX_OUTPUT_TOKEN_LIMIT
 
 if LANGFUSE:
     langfuse_handler = CallbackHandler()
@@ -44,9 +44,13 @@ while True:
     # Set configs
     if LANGFUSE:
         config = {"configurable": {"session_id": "test_id"},
-                  "callbacks": [langfuse_handler]}
+                  "callbacks": [langfuse_handler],
+                  "max_tokens": MAX_OUTPUT_TOKEN_LIMIT  # Limit the output to 100 tokens
+                }
     else:
-        config = {"configurable": {"session_id": "test_id"}}
+        config = {"configurable": {"session_id": "test_id"},
+                  "max_tokens": MAX_OUTPUT_TOKEN_LIMIT  # Limit the output to 100 tokens
+                }
 
     ##################### DEBUG CODE ###############################
     if DEBUG:
@@ -69,3 +73,6 @@ while True:
         reply_content = response['output'].strip()
 
     pprint("千早愛音:" + reply_content, "\n")
+
+    # prune cache
+    anon_gpt.prune_cache()

@@ -56,24 +56,17 @@ class AnonGPT:
         self.user_db = self.initialize_user_database()
 
     """The following methods are related to Chat memory"""
-    def prune_cache(self, chat_memory_cache):
+    def prune_cache(self):
         """Prune the cache to keep only the most recent `self.chat_memory_cache` messages."""
-        all_cached_messages = chat_memory_cache.messages
+        all_cached_messages = self.cache.messages
         if len(all_cached_messages) > self.chat_memory_cache:
             # Keep only the most recent messages
             recent_messages = all_cached_messages[-self.chat_memory_cache:]
-            chat_memory_cache.clear()  # Clear the cache
+            self.cache.clear()  # Clear the cache
             for msg in recent_messages:
-                chat_memory_cache.add_message(msg)  # Re-add the recent messages to the cache
+                self.cache.add_message(msg)  # Re-add the recent messages to the cache
                 
     def create_chat_memory(self):
-        summary_prompt = ChatPromptTemplate.from_messages([
-            ("system", """
-                以下是先前的對話摘要：{summary}
-                新的對話記錄：{new_lines}
-                請根據以上資訊做出回應。
-            """)
-        ])
         
         # Define the SQLite database for chat history
         chat_memory_database = SQLChatMessageHistory(
@@ -88,9 +81,6 @@ class AnonGPT:
             connection=f'sqlite:///{self.chat_cache_path}',
             table_name='assistant'
         )
-        
-        # Prune the cache to keep only the most recent chat_memory_cache messages
-        self.prune_cache(chat_memory_cache)
 
         return chat_memory_database, chat_memory_cache
 

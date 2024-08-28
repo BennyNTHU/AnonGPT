@@ -5,9 +5,10 @@ CHUNK_SIZE = 100
 CHUNK_OVERLAP = 10
 DEBUG = False
 LANGFUSE = False # Use Langfuse or LangSmith to trace
-LLM = "gpt-4o-mini"  # or any other key from the dictionary
+LLM = "gpt-3.5-turbo"  # or any other key from the dictionary
 TEMPERATURE = 0.5
 EMBEDDING_MODEL = "text-embedding-3-small"
+MAX_OUTPUT_TOKEN_LIMIT = 500
 
 # 環境變數
 
