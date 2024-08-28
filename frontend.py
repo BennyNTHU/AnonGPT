@@ -130,7 +130,19 @@ def agent_response(history):
 
 # main program
 
-with gr.Blocks(fill_height=True) as demo:
+# set layout and background by css
+background_css="""
+    .gradio-container { 
+        background: url('file=./media/room.png'); 
+        background-size: cover; 
+        background-repeat: no-repeat;
+        background-position: center;
+        height: 100vh;
+        width: 100%;
+    } 
+    """
+
+with gr.Blocks(fill_height=True, css=background_css) as demo:
     chatbot = gr.Chatbot(elem_id="chatbot", bubble_full_width=False, scale=1)
 
     # The user's multimodal input (text, markdown, LaTeX, code blocks, image, audio, & video)
@@ -150,4 +162,4 @@ with gr.Blocks(fill_height=True) as demo:
     # The user can press like or dislike for the response
     chatbot.like(print_like_dislike, None, None)
 
-demo.launch(allowed_paths=["/tmp/", os.path.abspath(os.getcwd()) + "/agent/agent_output"], max_file_size='500kb')
+demo.launch(allowed_paths=["/tmp/", os.path.abspath(os.getcwd()) + "/agent/agent_output", os.path.abspath(os.getcwd()) + "/media"], max_file_size='500kb')
