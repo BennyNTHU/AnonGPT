@@ -2,14 +2,15 @@
 
 ## 一. 程式碼配置
 
-1. `config.py`：定義全域變數，包括所使用的文本嵌入模型與 LLM。
-2. `db.py`：用於建構角色設定的資料庫，並定義了調用與寫入資料庫的工具。其中調用了`config.py`。
-3. `tool.py`：定義聊天機器人所能使用的工具以及錯誤處理函式，其中調用了`config.py`。
-4. `model.py`：實作聊天機器人類別，其中調用了`config.py`、`db.py`與`tool.py`。
-5. `main.py`：本地端運行的使用者介面，其中調用了`api.py`、`model.py`與`config.py`。程式使用方法如下：
+1. `config.py`: 定義全域變數，包括所使用的文本嵌入模型與 LLM。
+2. `db.py`: 用於建構角色設定的資料庫，並定義了調用與寫入資料庫的工具。其中調用了`config.py`。
+3. `tool.py`: 定義聊天機器人所能使用的工具以及錯誤處理函式，其中調用了`config.py`。
+4. `model.py`: 實作聊天機器人類別，其中調用了`config.py`、`db.py`與`tool.py`。
+5. `main.py`: 本地端運行的使用者介面，其中調用了`api.py`、`model.py`與`config.py`。程式使用方法如下：
    - Windows: 使用 VS Code `Run` > `Run without debugging`
    - Linux: 使用指令 `python main.py`
-6. `api.py`：API 設定。由於本程式碼包含作者的 API 金鑰，因此不會推送至 GitHub。使用者需自行新增該檔案。內容如下：
+6. `api.py`: API 設定。由於本程式碼包含作者的 API 金鑰，因此不會推送至 GitHub。使用者需自行新增該檔案。內容如下：
+7. `frontend.py`: 以gradio實作之網頁前端
 ```python
 import os 
 
@@ -86,4 +87,8 @@ dev/
 
 `python main.py`
 
-即可與愛音對話
+即可實現本地端與愛音對話，或是使用
+
+`python frontend.py`
+
+後點選terminal上的連結，即可在前端網頁中與愛音對話
