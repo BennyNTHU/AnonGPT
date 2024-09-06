@@ -9,8 +9,9 @@
 5. `main.py`: 本地端運行的使用者介面，其中調用了`api.py`、`model.py`與`config.py`。程式使用方法如下：
    - Windows: 使用 VS Code `Run` > `Run without debugging`
    - Linux: 使用指令 `python main.py`
-6. `api.py`: API 設定。由於本程式碼包含作者的 API 金鑰，因此不會推送至 GitHub。使用者需自行新增該檔案。內容如下：
-7. `frontend.py`: 以gradio實作之網頁前端
+6. `frontend.py`: 以gradio實作之網頁前端
+7. `api.py`: API 設定。由於本程式碼包含作者的 API 金鑰，因此不會推送至 GitHub。使用者需自行新增該檔案或配置自己的環境變數。內容如下：
+
 ```python
 import os 
 
@@ -21,7 +22,6 @@ os.environ['LANGFUSE_PUBLIC_KEY'] = "your-api-key"
 os.environ['LANGFUSE_SECRET_KEY'] = "your-api-key"
 os.environ['LANGCHAIN_API_KEY'] = "your-api-key"
 ```
-
 
 ## 二. 文件配置:
 
@@ -45,16 +45,19 @@ agent/  聊天機器人的資料夾，不會推送到雲端
 └── processing/  
     └──  愛音處理使用者上傳的檔案時，將依據讀取的檔案建構`Chroma`資料庫，並在查詢資料庫後統整回傳，每次重起對話窗口時會重置
 
-media/  
-└──  存放前端網頁以及`README.md`中的多媒體檔案
-
 dev/  
 └──  存放開發使用的 Notebook，不會推送至 GitHub
+
+docs/  
+└──  存放技術文件與開發文件
 
 env/  
 └──  存放Dockerfile以及conda環境的`.yml`檔案
 
-三. 環境配置
+media/  
+└──  存放前端網頁以及`README.md`中的多媒體檔案
+
+## 三. 環境配置
 
 ### 1. 使用Docker
 
@@ -95,3 +98,8 @@ env/
 `python frontend.py`
 
 後點選terminal上的連結，即可在前端網頁中與愛音對話
+
+## 四. 開發的注意事項
+1. 可以從LangSmith或Langfuse上追蹤每次request花了多少錢
+2. 愛音會綁定三個database:一個是人格資料庫，一個是人際關係資料庫，一個是使用者資料庫。必要的時候愛音會參考這些資料庫來回答問題
+3. 可閱讀技術文件`documents.md`

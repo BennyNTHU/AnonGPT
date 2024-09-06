@@ -213,7 +213,7 @@ class WeatherTool:
         )
 
     def _handle_error(self, error: ToolException) -> str:
-        return error_general(f"在使用工具時遇到了問題：{error.args[0]}。使用者可能輸入不存在的縣市名稱，或是資料來源網站當機了")
+        return f"在使用工具時遇到了問題：{error.args[0]}。使用者可能輸入不存在的縣市名稱，或是資料來源網站當機了"
     
 # Youtube影片觀看
 
@@ -319,7 +319,7 @@ class YouTubeTool:
         )
 
     def _handle_error(self, error: ToolException) -> str:
-        return error_general(f"在使用工具時遇到了問題：{error.args[0]}。可能的原因有: 1.使用者輸入錯誤的路徑 2.無法連上網路 3.在處理影片時遇到問題")
+        return f"在使用工具時遇到了問題：{error.args[0]}。可能的原因有: 1.使用者輸入錯誤的路徑 2.無法連上網路 3.在處理影片時遇到問題"
     
 # PDF文件解析
 
