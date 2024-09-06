@@ -25,7 +25,7 @@ os.environ['LANGCHAIN_API_KEY'] = "your-api-key"
 
 ## 二. 文件配置:
 
-agent/  
+agent/  聊天機器人的資料夾，不會推送到雲端
 │  
 ├── agent_output/  
 │   └──  聊天機器人的輸出文件（如圖片、未來可能會有的程式碼等）  
@@ -41,15 +41,15 @@ agent/
 │   └── chat_history.db  
 │       └──  由 `FAISS` 資料庫建構的完整對話紀錄  
 ├── user_upload/  
-│   └──  使用者上傳的檔案將存放於此處供愛音讀取  
+│   └──  使用者上傳的檔案將存放於此處供愛音讀取。只有在使用`main.py`在terminal運行時才會使用
 └── processing/  
-    └──  愛音處理使用者上傳的檔案時，將依據讀取的檔案建構資料庫，並在查詢資料庫後統整回傳，每次重起對話窗口時會重置
+    └──  愛音處理使用者上傳的檔案時，將依據讀取的檔案建構`Chroma`資料庫，並在查詢資料庫後統整回傳，每次重起對話窗口時會重置
 
 media/  
 └──  存放前端網頁以及`README.md`中的多媒體檔案
 
 dev/  
-└──  存放技術文件與開發使用的 Notebook，不會推送至 GitHub
+└──  存放開發使用的 Notebook，不會推送至 GitHub
 
 env/  
 └──  存放Dockerfile以及conda環境的`.yml`檔案

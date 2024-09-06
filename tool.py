@@ -18,17 +18,18 @@ from langchain_chroma import Chroma
 from langchain_openai import ChatOpenAI
 from langchain.tools import StructuredTool
 from langchain.chains import GraphCypherQAChain
-from langchain.text_splitter import HTMLHeaderTextSplitter, MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
+from langchain.text_splitter import HTMLHeaderTextSplitter, Language, MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
 from langchain_community.vectorstores import FAISS
 from langchain.vectorstores.base import VectorStoreRetriever
 
 from langchain_community.graphs import Neo4jGraph
 from langchain_community.tools import YouTubeSearchTool
+
+from langchain_community.document_loaders.text import TextLoader
 from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langchain_community.utilities.dalle_image_generator import DallEAPIWrapper
 from langchain_community.document_loaders import PyPDFLoader, UnstructuredFileLoader
-from langchain_community.document_loaders.text import TextLoader
 
 from langchain_core.pydantic_v1 import BaseModel, Field
 from langchain_core.tools import StructuredTool, ToolException
@@ -43,25 +44,7 @@ from config import CHUNK_SIZE, CHUNK_OVERLAP, DEBUG, TEMPERATURE, working_dir, o
 4. 一個使用該工具的prompt
 """
 
-def error_general(error: str) -> str:
-    # List of playful excuses
-    excuses = [
-        "啊，對不起，我剛剛洗好澡，結果有點手滑了......你說什麼？我是不會給你看我洗澡的樣子的！",
-        "不好意思！今天團練到太晚，還被Rikki罵了嗚嗚，好累喔~~",
-        "嗚嗚，今天跟Soyorin吵架了，她又在嫌我的品味差，明天再幫你的忙好了~",
-        "哎呀，今天跟樂奈吃了太多抹茶芭菲，現在好飽喔，腦袋都不太靈光了呢！",
-        "等等我喔~小燈傳訊息給我，等一下再幫你的忙!"
-    ]
 
-    # Randomly choose to explain the error or give an excuse
-    if random.choice([True, False]) and (not DEBUG):
-        # Explanation mode
-        response = f"這不是使用者的輸入，而是遇到了問題：{str(error)}。請向使用者解釋可能的原因並表示會繼續對話。"
-    else:
-        # Excuse mode
-        response = "將以下訊息修改成你說話的口吻:" + random.choice(excuses)
-
-    return response
 
 # Duck Duck Go搜尋工具
 
@@ -94,7 +77,7 @@ class DuckDuckGoSearchTool:
             handle_tool_error=self.handle_tool_error)
 
     def handle_tool_error(self, error):
-        return error_general(f"在使用工具時遇到了問題：{str(error)}。這可能是由於網路問題或是其他因素引起的")
+        return f"在使用工具時遇到了問題：{str(error)}。"
     
 # Google搜尋工具
 
@@ -141,7 +124,7 @@ class GoogleSearchTool:
             handle_tool_error=self.handle_tool_error)
 
     def handle_tool_error(self, error):
-        return f"在使用工具時遇到了問題：{str(error)}。這可能是由於網路問題或是其他因素引起的"
+        return f"在使用工具時遇到了問題：{str(error)}。"
     
 # 繪圖工具: 統一使用DALLE-3，因為我覺得DALLE-2畫得太難看了
 
@@ -198,7 +181,7 @@ class ImageGeneratorTool:
             handle_tool_error=self.handle_tool_error)
 
     def handle_tool_error(self, error):
-        return error_general(f"在使用工具時遇到了問題：{str(error)}。這可能是由於網路問題或是使用者的prompt包含敏感詞彙(雖然OpenAI的敏感詞彙判定有時過於嚴格)")
+        return f"在使用工具時遇到了問題：{str(error)}。這可能是由於網路問題或是使用者的prompt包含敏感詞彙(雖然OpenAI的敏感詞彙判定有時過於嚴格)"
 
 # 天氣查詢
 
@@ -387,8 +370,11 @@ class PDFRetrieverTool:
 
     def create_tool(self):
         description = (
-            "這個工具可以從本地或網路上的PDF文件中檢索與使用者的問題或查詢最相關的資訊。"
-            "使用者提供文件的路徑或URL，以及希望查詢的問題或內容，工具會返回與之相關的結果。"
+            """
+                只有當使用者上傳的文件是以.pdf結尾時才可以使用此工具
+                這個工具可以從本地或網路上的PDF文件中檢索與使用者的問題或查詢最相關的資訊。
+                使用者提供文件的路徑或URL，以及希望查詢的問題或內容，工具會返回與之相關的結果。
+            """
         )
         
         return StructuredTool.from_function(
@@ -400,7 +386,7 @@ class PDFRetrieverTool:
         )
 
     def handle_tool_error(self, error):
-        return error_general(f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的路徑等因素造成的")
+        return f"在使用工具時遇到了問題：{str(error)}。"
     
 # MS Office文件解析
 
@@ -497,7 +483,7 @@ class OfficeFileTool:
         )
 
     def handle_tool_error(self, error):
-        return error_general(f"在使用工具時遇到了問題：{str(error)}。")
+        return f"在使用工具時遇到了問題：{str(error)}。"
 
 # Neo4j Knowledge Graph查詢
 
@@ -547,7 +533,7 @@ class Neo4jGraphTool:
         print(self.graph.schema)
         
     def handle_tool_error(self, error):
-        return error_general(f"在使用工具時遇到了問題：{str(error)}。")
+        return f"在使用工具時遇到了問題：{str(error)}。"
 
 # 讀取圖片
 
@@ -791,7 +777,7 @@ class WebPageRetrieverTool:
         Returns:
             格式化的錯誤訊息。
         """
-        return error_general(f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的URL等因素造成的")
+        return f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的URL等因素造成的"
 
 # 文字文件檔案閱覽器
 
@@ -875,8 +861,12 @@ class TXTRetrieverTool:
             StructuredTool 實例。
         """
         description = (
-            "這個工具可以從本地的.txt文件中檢索與使用者的問題或查詢最相關的資訊。"
-            "使用者提供.txt文件的路徑，以及希望查詢的問題或內容，工具會返回與之相關的結果。"
+            """
+                這個工具可以從本地的.txt文件中檢索與使用者的問題或查詢最相關的資訊。
+                使用者提供.txt文件的路徑，以及希望查詢的問題或內容，工具會返回與之相關的結果。
+                當使用者上傳的文件的副檔名為'cpp', 'go', 'java', 'kt', 'js', 'ts', 'php', 'proto', 'py', 'rst', 'rb' ,'rs', 'scala' ,'swift',
+                'tex', 'html', 'sol', 'cs', 'cbl', 'c', 'lua', 'pl', 'hs', 'ex'時，也必須使用這個工具
+            """
         )
         
         return StructuredTool.from_function(
@@ -897,7 +887,7 @@ class TXTRetrieverTool:
         Returns:
             格式化的錯誤訊息。
         """
-        return error_general(f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的路徑等因素造成的")
+        return f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的路徑等因素造成的"
 
 # Markdown檔案閱覽器
 
@@ -916,7 +906,12 @@ class MarkdownRetrieverTool:
         """
         self.embeddings_model = embeddings_model
         self.persist_directory = persist_directory
+        # 定義基於標題的分割
+        self.headers_to_split_on = [("#", "Header 1"),
+                                    ("##", "Header 2"),
+                                    ("###", "Header 3")]
         self.text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
+        self.md_splitter = MarkdownHeaderTextSplitter(headers_to_split_on=self.headers_to_split_on, strip_headers=False)
 
         # 創建資料夾，如果不存在的話
         if not os.path.exists(self.persist_directory):
@@ -935,18 +930,12 @@ class MarkdownRetrieverTool:
         Returns:
             Chroma 向量存儲實例。
         """
-        # 加載Markdown文件
-        loader = TextLoader(file_path)
-        docs = loader.load()
-
-        # 定義基於標題的分割
-        headers_to_split_on = [("#", "Header 1"),
-                               ("##", "Header 2"),
-                               ("###", "Header 3")]
-        
+        # Open and read a Markdown file
+        with open(file_path, 'r', encoding='utf-8') as file:
+            markdown_content = file.read()
+   
         # 使用 MarkdownHeaderTextSplitter 分割文檔
-        markdown_splitter = MarkdownHeaderTextSplitter(headers_to_split_on=headers_to_split_on, strip_headers=False)
-        md_header_splits = markdown_splitter.split_documents(docs)
+        md_header_splits = self.md_splitter.split_text(markdown_content)
         
         # 分割文檔為片段
         splits = self.text_splitter.split_documents(md_header_splits)
@@ -1012,4 +1001,163 @@ class MarkdownRetrieverTool:
         Returns:
             格式化的錯誤訊息。
         """
-        return error_general(f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的路徑等因素造成的")
+        return f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的路徑等因素造成的"
+
+# 程式碼閱讀器
+
+class CodeRetrieverTool:
+    """
+        這個物件可以讓agent讀取程式碼。然而，實際測試過以後，發現`langchain.text_splitter.Language`
+        的功能還非常不穩定，除此之外還有大量未實做的物件。因此在所有功能穩定前我們不會使用這個物件
+        目前所有程式碼都先交由`TXTRetrieverTool`讀取
+    """
+    class CodeInput(BaseModel):
+        file_path: str = Field(description="本地的程式碼文件路徑")
+        query: str = Field(description="使用者希望從程式碼文件中查詢的問題或內容")
+
+    def __init__(self, embeddings_model=openai_embeddings, persist_directory=f"{working_dir}code_db"):
+        """
+        初始化 CodeRetrieverTool。
+
+        Args:
+            embeddings_model: 用於生成嵌入的模型，默認為 OpenAIEmbeddings。
+            persist_directory: 向量存儲的持久化目錄，默認為 working_dir/code_db。
+        """
+        self.embeddings_model = embeddings_model
+        self.persist_directory = persist_directory
+        self.text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
+
+        # 創建資料夾，如果不存在的話
+        if not os.path.exists(self.persist_directory):
+            os.makedirs(self.persist_directory)
+        else:
+            shutil.rmtree(self.persist_directory)
+            os.makedirs(self.persist_directory)
+
+    def load_and_process_code(self, file_path: str) -> Chroma:
+        """
+        加載並處理指定的程式碼文件，然後將其存儲在向量存儲中。
+
+        Args:
+            file_path: 程式碼文件的路徑。
+
+        Returns:
+            Chroma 向量存儲實例。
+        """
+
+        file_extension_mapping = {
+            'cpp': Language.CPP,
+            'go': Language.GO,
+            'java': Language.JAVA,
+            'kt': Language.KOTLIN,
+            'js': Language.JS,
+            'ts': Language.TS,
+            'php': Language.PHP,
+            'proto': Language.PROTO,
+            'py': Language.PYTHON,
+            'rst': Language.RST,
+            'rb': Language.RUBY,
+            'rs': Language.RUST,
+            'scala': Language.SCALA,
+            'swift': Language.SWIFT,
+            'tex': Language.LATEX,
+            'html': Language.HTML,
+            'sol': Language.SOL,
+            'cs': Language.CSHARP,
+            'cbl': Language.COBOL,
+            'c': Language.C,
+            'lua': Language.LUA,
+            'pl': Language.PERL,
+            'hs': Language.HASKELL,
+            'ex': Language.ELIXIR
+        }
+
+        # 提取副檔名，確定程式語言
+        file_extension = file_path.split('.')[-1]
+        language_key = file_extension_mapping.get(file_extension)
+        if language_key is None:
+            raise ValueError(f"不支援的程式語言副檔名: {file_extension}")
+
+        # 根據副檔名設定程式語言分割器
+        code_splitter = RecursiveCharacterTextSplitter.from_language(
+            language=file_extension_mapping[language_key],
+            chunk_size=CHUNK_SIZE,
+            chunk_overlap=CHUNK_OVERLAP
+        )
+
+        # 開啟並讀取程式碼文件
+        with open(file_path, 'r', encoding='utf-8') as file:
+            code_content = file.read()
+
+        # 使用分割器分割程式碼文檔
+        code_splits = code_splitter.create_documents(code_content)
+        
+        # 分割文檔為片段
+        splits = self.text_splitter.split_documents(code_splits)
+
+        # 創建或加載向量存儲（例如 Chroma）
+        vector_store = Chroma.from_documents(
+            documents=splits,
+            embedding=self.embeddings_model,
+            persist_directory=self.persist_directory
+        )
+
+        return vector_store
+
+    def create_retriever(self, file_path: str, query: str) -> List[Dict]:
+        """
+        根據用戶的查詢從指定的程式碼文件中檢索相關資訊。
+
+        Args:
+            file_path: 本地程式碼文件的路徑。
+            query: 使用者的查詢。
+
+        Returns:
+            包含相關資訊的文檔列表。
+        """
+        # 加載並處理程式碼文件
+        vector_store = self.load_and_process_code(file_path)
+
+        # 從向量存儲創建檢索器
+        retriever = vector_store.as_retriever(search_type="similarity", search_kwargs={"k": 6})
+
+        # 根據查詢檢索最相關的文本片段
+        relevant_docs = retriever.invoke(query)
+
+        return relevant_docs
+
+    def create_tool(self):
+        """
+        創建一個 StructuredTool，用於與代理程式集成。
+
+        Returns:
+            StructuredTool 實例。
+        """
+        description = (
+            """
+                當使用者上傳的文件的副檔名為'cpp', 'go', 'java', 'kt', 'js', 'ts', 'php', 'proto', 'py', 'rst', 'rb' ,'rs', 'scala' ,'swift',
+                'tex', 'html', 'sol', 'cs', 'cbl', 'c', 'lua', 'pl', 'hs', 'ex'時，必須使用這個工具
+                這個工具可以從本地的程式碼文件中檢索與使用者的問題或查詢最相關的資訊。
+                使用者提供程式碼文件的路徑，以及希望查詢的問題或內容，工具會返回與之相關的結果。
+            """
+        )
+        
+        return StructuredTool.from_function(
+            func=self.create_retriever,
+            name="retriever_for_code_files",
+            description=description,
+            args_schema=self.CodeInput,
+            handle_tool_error=self.handle_tool_error
+        )
+
+    def handle_tool_error(self, error):
+        """
+        處理工具使用過程中出現的錯誤。
+
+        Args:
+            error: 錯誤對象。
+
+        Returns:
+            格式化的錯誤訊息。
+        """
+        return f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的路徑等因素造成的"

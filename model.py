@@ -13,6 +13,26 @@ from tool import *
 
 # 聊天機器人搭建
 
+def error_general(error: str) -> str:
+    # List of playful excuses
+    excuses = [
+        "啊，對不起，我剛剛洗好澡，結果有點手滑了......你說什麼？我是不會給你看我洗澡的樣子的！",
+        "不好意思！今天團練到太晚，還被Rikki罵了嗚嗚，好累喔~~",
+        "嗚嗚，今天跟Soyorin吵架了，她又在嫌我的品味差，明天再幫你的忙好了~",
+        "哎呀，今天跟樂奈吃了太多抹茶芭菲，現在好飽喔，腦袋都不太靈光了呢！",
+        "等等我喔~小燈傳訊息給我，等一下再幫你的忙!"
+    ]
+
+    # Randomly choose to explain the error or give an excuse
+    if random.choice([True, False]) and (not DEBUG):
+        # Explanation mode
+        response = f"請向使用者說明可能因網路問題，程式錯誤或安全問題而無法執行要求（不要展示錯誤訊息本身），並表示會繼續對話。"
+    else:
+        # Excuse mode
+        response = "將以下訊息修改成你說話的口吻:" + random.choice(excuses)
+
+    return response
+
 class AnonGPT:
     def __init__(self, 
                  prompt="a friendly chatbot", 
@@ -226,6 +246,15 @@ class AnonGPT:
 
         web_tool_instance = WebPageRetrieverTool()
         tools.append(web_tool_instance.create_tool())
+
+        txt_tool_instance = TXTRetrieverTool()
+        tools.append(txt_tool_instance.create_tool())
+
+        md_tool_instance = MarkdownRetrieverTool()
+        tools.append(md_tool_instance.create_tool())
+
+        # code_tool_instance = CodeRetrieverTool()
+        # tools.append(code_tool_instance.create_tool())
 
         return tools
 
