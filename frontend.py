@@ -194,4 +194,4 @@ with gr.Blocks(fill_height=True, css=background_css) as demo:
     # The user can press like or dislike for the response
     chatbot.like(print_like_dislike, None, None)
 
-demo.launch(allowed_paths=["/tmp/", os.path.abspath(os.getcwd()) + "/agent/agent_output", os.path.abspath(os.getcwd()) + "/media"])#, max_file_size='500kb')
+demo.launch(allowed_paths=["/tmp/", os.path.abspath(os.getcwd()) + "/agent/agent_output", os.path.abspath(os.getcwd()) + "/media"], max_file_size='500kb')
