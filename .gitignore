@@ -4,4 +4,6 @@
 **/*.mp4
 __pycache__
 api.py
-dev
+agent/processing/
+agent/user_upload/
+agent/agent_output/

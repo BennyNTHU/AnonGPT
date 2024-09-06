@@ -9,7 +9,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from config import DEBUG, database_path, openai_embeddings
 from db import AgentDatabase, DatabaseRetrievalTool, WriteToUserDBTool
-from tool import error_general, DuckDuckGoSearchTool, GoogleSearchTool, ImageGeneratorTool, WeatherTool, YouTubeTool, PDFRetrieverTool, OfficeFileTool, ImageCaption, MultimodalImageCaption
+from tool import *
 
 # 聊天機器人搭建
 
@@ -224,6 +224,9 @@ class AnonGPT:
         office_tool_instance = OfficeFileTool(embeddings_model=openai_embeddings)
         tools.append(office_tool_instance.create_tool())
 
+        web_tool_instance = WebPageRetrieverTool()
+        tools.append(web_tool_instance.create_tool())
+
         return tools
 
     """The following methods are for chatbot itself"""
@@ -253,4 +256,4 @@ class AnonGPT:
         return agent_with_chat_history
         
     def handle_tool_error(self, error):
-        return error_general(f"在使用工具時遇到了問題：{str(error)}。這可能是由於網路問題或是其他因素引起的")
+        return error_general(str(error))

@@ -1,6 +1,7 @@
 import os
 import base64
 import random
+import shutil
 import string
 import requests
 import youtube_dl
@@ -17,7 +18,7 @@ from langchain_chroma import Chroma
 from langchain_openai import ChatOpenAI
 from langchain.tools import StructuredTool
 from langchain.chains import GraphCypherQAChain
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain.text_splitter import HTMLHeaderTextSplitter, MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
 from langchain_community.vectorstores import FAISS
 from langchain.vectorstores.base import VectorStoreRetriever
@@ -27,6 +28,7 @@ from langchain_community.tools import YouTubeSearchTool
 from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langchain_community.utilities.dalle_image_generator import DallEAPIWrapper
 from langchain_community.document_loaders import PyPDFLoader, UnstructuredFileLoader
+from langchain_community.document_loaders.text import TextLoader
 
 from langchain_core.pydantic_v1 import BaseModel, Field
 from langchain_core.tools import StructuredTool, ToolException
@@ -54,7 +56,7 @@ def error_general(error: str) -> str:
     # Randomly choose to explain the error or give an excuse
     if random.choice([True, False]) and (not DEBUG):
         # Explanation mode
-        response = f"這不是使用者的輸入，而是你{str(error)}。請向使用者解釋並表示會繼續對話。"
+        response = f"這不是使用者的輸入，而是遇到了問題：{str(error)}。請向使用者解釋可能的原因並表示會繼續對話。"
     else:
         # Excuse mode
         response = "將以下訊息修改成你說話的口吻:" + random.choice(excuses)
@@ -242,6 +244,11 @@ class YouTubeTool:
         self.text_splitter = RecursiveCharacterTextSplitter(separators=[' '], chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
         self.embeddings_model = embeddings_model
         self.persist_directory = persist_directory
+        if not os.path.exists(self.persist_directory):
+            os.makedirs(self.persist_directory)
+        else:
+            shutil.rmtree(self.persist_directory)
+            os.makedirs(self.persist_directory)
 
     def youtube_search(self, keyword: str) -> str:
         tool = YouTubeSearchTool()
@@ -342,6 +349,12 @@ class PDFRetrieverTool:
         self.embeddings_model = embeddings_model
         self.persist_directory = persist_directory
 
+        if not os.path.exists(self.persist_directory):
+            os.makedirs(self.persist_directory)
+        else:
+            shutil.rmtree(self.persist_directory)
+            os.makedirs(self.persist_directory)
+
     def load_and_process_pdf(self, file_path: str):
         # Load the PDF
         loader = PyPDFLoader(file_path)
@@ -400,6 +413,12 @@ class OfficeFileTool:
     def __init__(self, embeddings_model=openai_embeddings, persist_directory=working_dir + "office_db"):
         self.embeddings_model = embeddings_model
         self.persist_directory = persist_directory
+
+        if not os.path.exists(self.persist_directory):
+            os.makedirs(self.persist_directory)
+        else:
+            shutil.rmtree(self.persist_directory)
+            os.makedirs(self.persist_directory)
 
     def load_and_process_file(self, file_path: str, file_type: str):
         # Load the document
@@ -654,3 +673,343 @@ class MultimodalImageCaption:
     @staticmethod
     def handle_tool_error(error):
         return f"在使用圖片描述工具時遇到了問題：{str(error)}。"
+
+# 處理網頁
+
+class WebPageRetrieverTool:
+    class WebPageInput(BaseModel):
+        url: str = Field(description="網站的URL。")
+        query: str = Field(description="使用者希望從網站中查詢的問題或內容。")
+
+    def __init__(self, embeddings_model=openai_embeddings, persist_directory=f"{working_dir}web_db"):
+        """
+        初始化 WebPageRetrieverTool。
+
+        Args:
+            embeddings_model: 用於生成嵌入的模型，默認為 OpenAIEmbeddings。
+            persist_directory: 向量存儲的持久化目錄，默認為 working_dir/WebPage_db。
+        """
+        self.embeddings_model = embeddings_model
+        self.persist_directory = persist_directory
+        self.text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
+
+        # 創建資料夾，如果不存在的話
+        if not os.path.exists(self.persist_directory):
+            os.makedirs(self.persist_directory)
+        else:
+            shutil.rmtree(self.persist_directory)
+            os.makedirs(self.persist_directory)
+
+    def load_and_process_webpage(self, url: str) -> Chroma:
+        """
+        從指定的URL加載並處理網頁內容，然後將其存儲在向量存儲中。
+
+        Args:
+            url: 網頁的URL。
+
+        Returns:
+            Chroma 向量存儲實例。
+        """
+        # 定義要基於哪些標題進行分割
+        headers_to_split_on = [("h1", "Header 1"),
+                               ("h2", "Header 2"),
+                               ("h3", "Header 3"),
+                               ("h4", "Header 4")]
+
+        # 初始化 HTMLHeaderTextSplitter
+        html_splitter = HTMLHeaderTextSplitter(headers_to_split_on=headers_to_split_on)
+
+        # 從 URL 分割文本
+        html_header_splits = html_splitter.split_text_from_url(url)
+        splits = self.text_splitter.split_documents(html_header_splits)
+
+        # Generate a random string of 10 characters
+        random_string = ''.join(random.choices(string.ascii_letters + string.digits, k=10))
+
+        # 每個url創建一個資料夾用來加載向量存儲（例如 Chroma）
+        vector_store = Chroma.from_documents(
+            documents=splits,
+            embedding=self.embeddings_model,
+            persist_directory=self.persist_directory + f'/{random_string}/'
+        )
+
+        return vector_store
+
+    def create_retriever(self, url: str, query: str) -> List[Dict]:
+        """
+        根據用戶的查詢從指定的URL中檢索相關資訊。
+
+        Args:
+            url: 網頁的URL。
+            query: 使用者的查詢。
+
+        Returns:
+            包含相關資訊的文檔列表。
+        """
+
+        # 加載並處理網頁
+        vector_store = self.load_and_process_webpage(url)
+
+        # 從向量存儲創建檢索器
+        retriever = vector_store.as_retriever(search_type="similarity", search_kwargs={"k": 60})
+
+        # 根據查詢檢索最相關的文本片段
+        relevant_docs = retriever.invoke(query)
+
+        return relevant_docs
+
+    def create_tool(self):
+        """
+        創建一個 StructuredTool，用於與代理程式集成。
+
+        Returns:
+            StructuredTool 實例。
+        """
+        description = (
+            """
+                當使用者的輸入中含有網址時可以使用此工具瀏覽網頁
+                這個工具可以從指定的網站URL中檢索與使用者的問題或查詢最相關的資訊。
+                使用者提供網站的URL，以及希望查詢的問題或內容，工具會返回與之相關的結果。
+            """
+        )
+        
+        return StructuredTool.from_function(
+            func=self.create_retriever,
+            name="retriever_for_WebPage",
+            description=description,
+            args_schema=self.WebPageInput,
+            handle_tool_error=self.handle_tool_error
+        )
+
+    def handle_tool_error(self, error):
+        """
+        處理工具使用過程中出現的錯誤。
+
+        Args:
+            error: 錯誤對象。
+
+        Returns:
+            格式化的錯誤訊息。
+        """
+        return error_general(f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的URL等因素造成的")
+
+# 文字文件檔案閱覽器
+
+class TXTRetrieverTool:
+    class TXTInput(BaseModel):
+        file_path: str = Field(description="本地的.txt文件路徑")
+        query: str = Field(description="使用者希望從.txt文件中查詢的問題或內容")
+
+    def __init__(self, embeddings_model=openai_embeddings, persist_directory=f"{working_dir}txt_db"):
+        """
+        初始化 TXTRetrieverTool。
+
+        Args:
+            embeddings_model: 用於生成嵌入的模型，默認為 OpenAIEmbeddings。
+            persist_directory: 向量存儲的持久化目錄，默認為 working_dir/txt_db。
+        """
+        self.embeddings_model = embeddings_model
+        self.persist_directory = persist_directory
+        self.text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
+
+        # 創建資料夾，如果不存在的話
+        if not os.path.exists(self.persist_directory):
+            os.makedirs(self.persist_directory)
+        else:
+            shutil.rmtree(self.persist_directory)
+            os.makedirs(self.persist_directory)
+
+    def load_and_process_txt(self, file_path: str) -> Chroma:
+        """
+        加載並處理指定的.txt文件，然後將其存儲在向量存儲中。
+
+        Args:
+            file_path: .txt文件的路徑。
+
+        Returns:
+            Chroma 向量存儲實例。
+        """
+        # 加載文本文件
+        loader = TextLoader(file_path)
+        docs = loader.load()
+
+        # 分割文檔為片段
+        splits = self.text_splitter.split_documents(docs)
+
+        # 創建或加載向量存儲（例如 Chroma）
+        vector_store = Chroma.from_documents(
+            documents=splits,
+            embedding=self.embeddings_model,
+            persist_directory=self.persist_directory
+        )
+
+        return vector_store
+
+    def create_retriever(self, file_path: str, query: str) -> List[Dict]:
+        """
+        根據用戶的查詢從指定的.txt文件中檢索相關資訊。
+
+        Args:
+            file_path: 本地.txt文件的路徑。
+            query: 使用者的查詢。
+
+        Returns:
+            包含相關資訊的文檔列表。
+        """
+        # 加載並處理.txt文件
+        vector_store = self.load_and_process_txt(file_path)
+
+        # 從向量存儲創建檢索器
+        retriever = vector_store.as_retriever(search_type="similarity", search_kwargs={"k": 6})
+
+        # 根據查詢檢索最相關的文本片段
+        relevant_docs = retriever.invoke(query)
+
+        return relevant_docs
+
+    def create_tool(self):
+        """
+        創建一個 StructuredTool，用於與代理程式集成。
+
+        Returns:
+            StructuredTool 實例。
+        """
+        description = (
+            "這個工具可以從本地的.txt文件中檢索與使用者的問題或查詢最相關的資訊。"
+            "使用者提供.txt文件的路徑，以及希望查詢的問題或內容，工具會返回與之相關的結果。"
+        )
+        
+        return StructuredTool.from_function(
+            func=self.create_retriever,
+            name="retriever_for_TXT_files",
+            description=description,
+            args_schema=self.TXTInput,
+            handle_tool_error=self.handle_tool_error
+        )
+
+    def handle_tool_error(self, error):
+        """
+        處理工具使用過程中出現的錯誤。
+
+        Args:
+            error: 錯誤對象。
+
+        Returns:
+            格式化的錯誤訊息。
+        """
+        return error_general(f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的路徑等因素造成的")
+
+# Markdown檔案閱覽器
+
+class MarkdownRetrieverTool:
+    class MarkdownInput(BaseModel):
+        file_path: str = Field(description="本地的.md文件路徑")
+        query: str = Field(description="使用者希望從.md文件中查詢的問題或內容")
+
+    def __init__(self, embeddings_model=openai_embeddings, persist_directory=f"{working_dir}markdown_db"):
+        """
+        初始化 MarkdownRetrieverTool。
+
+        Args:
+            embeddings_model: 用於生成嵌入的模型，默認為 OpenAIEmbeddings。
+            persist_directory: 向量存儲的持久化目錄，默認為 working_dir/markdown_db。
+        """
+        self.embeddings_model = embeddings_model
+        self.persist_directory = persist_directory
+        self.text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
+
+        # 創建資料夾，如果不存在的話
+        if not os.path.exists(self.persist_directory):
+            os.makedirs(self.persist_directory)
+        else:
+            shutil.rmtree(self.persist_directory)
+            os.makedirs(self.persist_directory)
+
+    def load_and_process_markdown(self, file_path: str) -> Chroma:
+        """
+        加載並處理指定的.md文件，然後將其存儲在向量存儲中。
+
+        Args:
+            file_path: .md文件的路徑。
+
+        Returns:
+            Chroma 向量存儲實例。
+        """
+        # 加載Markdown文件
+        loader = TextLoader(file_path)
+        docs = loader.load()
+
+        # 定義基於標題的分割
+        headers_to_split_on = [("#", "Header 1"),
+                               ("##", "Header 2"),
+                               ("###", "Header 3")]
+        
+        # 使用 MarkdownHeaderTextSplitter 分割文檔
+        markdown_splitter = MarkdownHeaderTextSplitter(headers_to_split_on=headers_to_split_on, strip_headers=False)
+        md_header_splits = markdown_splitter.split_documents(docs)
+        
+        # 分割文檔為片段
+        splits = self.text_splitter.split_documents(md_header_splits)
+
+        # 創建或加載向量存儲（例如 Chroma）
+        vector_store = Chroma.from_documents(
+            documents=splits,
+            embedding=self.embeddings_model,
+            persist_directory=self.persist_directory
+        )
+
+        return vector_store
+
+    def create_retriever(self, file_path: str, query: str) -> List[Dict]:
+        """
+        根據用戶的查詢從指定的.md文件中檢索相關資訊。
+
+        Args:
+            file_path: 本地.md文件的路徑。
+            query: 使用者的查詢。
+
+        Returns:
+            包含相關資訊的文檔列表。
+        """
+        # 加載並處理.md文件
+        vector_store = self.load_and_process_markdown(file_path)
+
+        # 從向量存儲創建檢索器
+        retriever = vector_store.as_retriever(search_type="similarity", search_kwargs={"k": 6})
+
+        # 根據查詢檢索最相關的文本片段
+        relevant_docs = retriever.invoke(query)
+
+        return relevant_docs
+
+    def create_tool(self):
+        """
+        創建一個 StructuredTool，用於與代理程式集成。
+
+        Returns:
+            StructuredTool 實例。
+        """
+        description = (
+            "這個工具可以從本地的.md文件中檢索與使用者的問題或查詢最相關的資訊。"
+            "使用者提供.md文件的路徑，以及希望查詢的問題或內容，工具會返回與之相關的結果。"
+        )
+        
+        return StructuredTool.from_function(
+            func=self.create_retriever,
+            name="retriever_for_Markdown_files",
+            description=description,
+            args_schema=self.MarkdownInput,
+            handle_tool_error=self.handle_tool_error
+        )
+
+    def handle_tool_error(self, error):
+        """
+        處理工具使用過程中出現的錯誤。
+
+        Args:
+            error: 錯誤對象。
+
+        Returns:
+            格式化的錯誤訊息。
+        """
+        return error_general(f"在使用工具時遇到了問題：{str(error)}。可能是由於使用者提供了錯誤的路徑等因素造成的")

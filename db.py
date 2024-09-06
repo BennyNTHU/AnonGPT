@@ -7,7 +7,7 @@ from typing import List, Dict
 from pydantic import BaseModel, Field
 
 from langchain_community.vectorstores import FAISS
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain.text_splitter import RecursiveCharacterTextSplitter, RecursiveJsonSplitter
 
 from langchain_community.docstore.in_memory import InMemoryDocstore
 from langchain_community.document_loaders import PyPDFLoader, UnstructuredFileLoader
@@ -25,7 +25,7 @@ class AgentDatabase:
         self.description = description
         self.embeddings_model = openai_embeddings
         self.text_splitter = RecursiveCharacterTextSplitter(separators=['\n'], chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
-        self.json_splitter = RecursiveCharacterTextSplitter(separators=[','], chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
+        self.json_splitter = RecursiveJsonSplitter(max_chunk_size=CHUNK_SIZE)
         self.database = FAISS(embedding_function=self.embeddings_model, 
                               index=faiss.IndexFlatL2(len(self.embeddings_model.embed_query(" "))), 
                               docstore=InMemoryDocstore(), 
@@ -63,10 +63,10 @@ class AgentDatabase:
         """
         with open(json_file_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
-            text = json.dumps(data, ensure_ascii=False)
-            chunks = self.json_splitter.split_text(text)
+            # text = json.dumps(data, ensure_ascii=False)
+            chunks = self.json_splitter.create_documents(texts = [data], convert_lists=True)
             ids = [self.generate_random_id() for _ in chunks]  # Generate random IDs for each chunk
-            self.database.add_texts(chunks, ids=ids)
+            self.database.add_documents(chunks, ids=ids)
             self.create_database()
 
     def add_context_by_string(self, text: str):

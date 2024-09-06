@@ -98,16 +98,27 @@ def agent_response(history):
 
     history[-1][1] = None # reset the output
 
-        # Get the response from the chatbot
-    response = chihaya_anon.invoke(
-        {"input": final_input},
-        config={
-            "configurable": {"session_id": "test_id"},
-            "callbacks": [langfuse_handler] if LANGFUSE else [],
-            "max_tokens": MAX_OUTPUT_TOKEN_LIMIT  # Limit the output to 100 tokens
-        }
-    )
+    try:
+        # Extract and print the output
+        response = chihaya_anon.invoke(
+            {"input": final_input},
+            config={
+                "configurable": {"session_id": "test_id"},
+                "callbacks": [langfuse_handler] if LANGFUSE else [],
+                "max_tokens": MAX_OUTPUT_TOKEN_LIMIT  # Limit the output to 100 tokens
+            }
+        )
 
+    except Exception as e:
+        # Handle the error and continue the conversation
+        response = chihaya_anon.invoke(
+            {"input": anon_gpt.handle_tool_error(e)}, 
+            config={
+                "configurable": {"session_id": "test_id"},
+                "callbacks": [langfuse_handler] if LANGFUSE else [],
+            }
+        )
+    
     # prune cache
     anon_gpt.prune_cache()
 
@@ -148,7 +159,8 @@ with gr.Blocks(fill_height=True, css=background_css) as demo:
     # The user's multimodal input (text, markdown, LaTeX, code blocks, image, audio, & video)
     chat_input = gr.MultimodalTextbox(interactive=True,
                                       file_count="multiple",
-                                      placeholder="Enter message or upload file...", show_label=False)
+                                      placeholder="Enter message or upload file...", 
+                                      show_label=False)
 
     # The input is submitted to the add_message function with chatbot and chat_input as input arguments, 
     # Gradio then updates the chatbot and chat_input components with the outputs from the add_message function. 
@@ -162,4 +174,4 @@ with gr.Blocks(fill_height=True, css=background_css) as demo:
     # The user can press like or dislike for the response
     chatbot.like(print_like_dislike, None, None)
 
-demo.launch(allowed_paths=["/tmp/", os.path.abspath(os.getcwd()) + "/agent/agent_output", os.path.abspath(os.getcwd()) + "/media"], max_file_size='500kb')
+demo.launch(allowed_paths=["/tmp/", os.path.abspath(os.getcwd()) + "/agent/agent_output", os.path.abspath(os.getcwd()) + "/media"])#, max_file_size='500kb')

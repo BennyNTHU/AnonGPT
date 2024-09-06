@@ -67,7 +67,7 @@ while True:
         reply_content = response['output'].strip()
     except Exception as e:
         # Handle the error and continue the conversation
-        response = chihaya_anon.invoke({"input": msg}, config=config)
+        response = chihaya_anon.invoke({"input": anon_gpt.handle_tool_error(e)}, config=config)
         
         # Extract and print the output
         reply_content = response['output'].strip()
