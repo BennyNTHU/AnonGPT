@@ -1,8 +1,9 @@
 # AnonGPT Development Issues
 
 ## 一. 重要issues (依序處理):
-1. 使用`langchain_experimental.graph_transformers.llm.LLMGraphTransformer`從樂隊關係資料庫中以自然語言增加Knowledge Graph。存取到Neo4j後給模型回答問題
-2. 廣泛蒐集愛音的資料以及MyGO!!!!!相關劇情(包含手遊以及動畫劇情，越詳細越好)
+1. 前端頁面需要統整喜歡或不喜歡給後端進行儲存
+2. 使用`langchain_experimental.graph_transformers.llm.LLMGraphTransformer`從樂隊關係資料庫中以自然語言增加Knowledge Graph。存取到Neo4j後給模型回答問題
+3. 廣泛蒐集愛音的資料以及MyGO!!!!!相關劇情(包含手遊以及動畫劇情，越詳細越好)
 
 ## 二. 未來希望能新增的feature
 1. 將LLM輸出與text to speech模型結合
