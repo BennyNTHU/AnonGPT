@@ -194,4 +194,10 @@ with gr.Blocks(fill_height=True, css=background_css) as demo:
     # The user can press like or dislike for the response
     chatbot.like(print_like_dislike, None, None)
 
+"""
+    限制前端可以讀取的資料夾為~/tmp/, 本地工作文件夾底下的agent/agent_output (存放模型輸出的圖片) 以及/media
+    並將上傳的檔案限制在0.5MB內（會上傳到~/tmp/）
+    故模型只能存取使用者上傳到~/tmp/的檔案
+    除此之外不可以讀取其他資料夾的資料
+"""
 demo.launch(allowed_paths=["/tmp/", os.path.abspath(os.getcwd()) + "/agent/agent_output", os.path.abspath(os.getcwd()) + "/media"], max_file_size='500kb')
