@@ -4,5 +4,11 @@
 **/*.mp4
 __pycache__
 api.py
-agent
+agent/agent_output
+agent/processing
+agent/user_upload
+agent/database/agent_db
+agent/database/relation_db
+agent/database/user_db
+*.db
 dev
