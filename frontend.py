@@ -8,6 +8,7 @@ import api # must import
 from model import AnonGPT
 from config import database_path, anon_base_model, LANGFUSE, MAX_OUTPUT_TOKEN_LIMIT
 
+SESSION_ID = "INTERNET" # 換成HTTP request送進來的東西
 MAX_INPUT_LIMIT = 500 # only in front end; limit the input length
 
 # Initialize langfuse handler if LANGFUSE is enabled
@@ -49,6 +50,7 @@ anon_prompt = f"""
 # Instantiate AnonGPT
 anon_gpt = AnonGPT(
     prompt=anon_prompt, 
+    sessionID = SESSION_ID,
     model=anon_base_model, 
     chat_memory_cache=3, 
     chat_memory_path=f"{database_path}chat_history.db", 
@@ -123,7 +125,7 @@ def agent_response(history):
         response = chihaya_anon.invoke(
             {"input": final_input},
             config={
-                "configurable": {"session_id": "test_id"},
+                "configurable": {"session_id": anon_gpt.sessionID},
                 "callbacks": [langfuse_handler] if LANGFUSE else [],
                 "max_tokens": MAX_OUTPUT_TOKEN_LIMIT  # Limit the output to 100 tokens
             }
@@ -134,7 +136,7 @@ def agent_response(history):
         response = chihaya_anon.invoke(
             {"input": anon_gpt.handle_tool_error(e)}, 
             config={
-                "configurable": {"session_id": "test_id"},
+                "configurable": {"session_id": anon_gpt.sessionID},
                 "callbacks": [langfuse_handler] if LANGFUSE else [],
             }
         )
@@ -200,4 +202,7 @@ with gr.Blocks(fill_height=True, css=background_css) as demo:
     故模型只能存取使用者上傳到~/tmp/的檔案
     除此之外不可以讀取其他資料夾的資料
 """
-demo.launch(allowed_paths=["/tmp/", os.path.abspath(os.getcwd()) + "/agent/agent_output", os.path.abspath(os.getcwd()) + "/media"], max_file_size='500kb')
+demo.launch(allowed_paths=["/tmp/", 
+                           os.path.abspath(os.getcwd()) + "/agent/agent_output", 
+                           os.path.abspath(os.getcwd()) + "/media"], 
+            max_file_size='500kb')

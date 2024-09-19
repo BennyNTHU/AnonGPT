@@ -60,3 +60,8 @@
     (3) `MarkdownRetrieverTool`: 閱讀Markdown檔案的工具
     (4) `CodeRetrieverTool`: LangChain尚未實做`langchain.text_splitter.Language`底下的各種程式語言的物件且功能不穩定，因此目前先使用`TXTRetrieverTool`閱讀程式碼。
 8. 修復bug: 將`tool.py`中各個工具的`handle_tool_error`方法修改為單純回傳錯誤訊息。並將`error_general`移至`model.py`作為agent本身的錯誤處理方法
+
+### 2024/09/19
+1. 重新儲值（如果餘額太少，低於0.5美元時愛音會拒絕畫圖）
+2. 新增session ID
+3. 因為之前的token不慎洩漏，因此打了一個新的

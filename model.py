@@ -35,6 +35,7 @@ def error_general(error: str) -> str:
 
 class AnonGPT:
     def __init__(self, 
+                 sessionID = "Local",
                  prompt="a friendly chatbot", 
                  model=ChatOpenAI(model='gpt-3.5-turbo', temperature=0, cache=True), 
                  chat_memory_path=f"{database_path}chat_history.db", 
@@ -54,6 +55,7 @@ class AnonGPT:
             relation_source_file_path: path for the database to store the relationship between the agent and other characters
             chat_memory_cache: The model feeds the most recently this number of chat history into itself
         """
+        self.sessionID = sessionID
         self.prompt = prompt
         self.model = model
         self.output_parser = StrOutputParser()
@@ -90,14 +92,14 @@ class AnonGPT:
         
         # Define the SQLite database for chat history
         chat_memory_database = SQLChatMessageHistory(
-            session_id="test_id",
+            session_id=self.sessionID,
             connection=f'sqlite:///{self.chat_memory_path}',
             table_name='assistant'
         )
         
         # Create a cache database to store recent conversations
         chat_memory_cache = SQLChatMessageHistory(
-            session_id="test_id",
+            session_id=self.sessionID,
             connection=f'sqlite:///{self.chat_cache_path}',
             table_name='assistant'
         )
@@ -232,8 +234,8 @@ class AnonGPT:
         image_generator_tool_instance = ImageGeneratorTool(size='1024x1024', quality='hd')
         tools.append(image_generator_tool_instance.create_tool())
 
-        weather_tool_instance = WeatherTool()
-        tools.append(weather_tool_instance.create_tool())
+        # weather_tool_instance = WeatherTool()
+        # tools.append(weather_tool_instance.create_tool())
 
         youtube_tool_instance = YouTubeTool(embeddings_model=openai_embeddings)
         tools.append(youtube_tool_instance.create_tool())

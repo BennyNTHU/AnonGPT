@@ -1,9 +1,15 @@
+import random
 from rich import print as pprint
 from langfuse.callback import CallbackHandler
 
 import api # must import api
 from model import AnonGPT
 from config import DEBUG, LANGFUSE, database_path, anon_base_model, MAX_OUTPUT_TOKEN_LIMIT
+
+SESSION_ID = "LOCAL"
+
+# For fun
+program_helper = random.choice(['ChatGPT', 'Claude', 'Copilot', 'Pastel*Palettes的大和麻彌學姐', '虹咲學園的天王寺璃奈同學', '結丘女中的若菜四季同學'])
 
 if LANGFUSE:
     langfuse_handler = CallbackHandler()
@@ -40,6 +46,7 @@ anon_prompt = f"""
 
 # Instantiate AnonGPT
 anon_gpt = AnonGPT(prompt=anon_prompt, 
+                   sessionID = "Local",
                    model=anon_base_model, 
                    chat_memory_cache=3, 
                    chat_memory_path=f"{database_path}chat_history.db", 
@@ -60,12 +67,12 @@ while True:
 
     # Set configs
     if LANGFUSE:
-        config = {"configurable": {"session_id": "test_id"},
+        config = {"configurable": {"session_id": anon_gpt.sessionID},
                   "callbacks": [langfuse_handler],
                   "max_tokens": MAX_OUTPUT_TOKEN_LIMIT  # Limit the output to 100 tokens
                 }
     else:
-        config = {"configurable": {"session_id": "test_id"},
+        config = {"configurable": {"session_id": anon_gpt.sessionID},
                   "max_tokens": MAX_OUTPUT_TOKEN_LIMIT  # Limit the output to 100 tokens
                 }
 
