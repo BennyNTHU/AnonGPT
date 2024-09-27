@@ -12,6 +12,14 @@ MAX_OUTPUT_TOKEN_LIMIT = 500
 
 # 環境變數
 
+
+os.environ['OPENAI_API_KEY'] = "your-api-key"
+os.environ['GOOGLE_JSON_API'] = "your-api-key"
+os.environ['GOOGLE_SEARCH_ENGINE_ID'] = "your-api-key"
+os.environ['LANGFUSE_PUBLIC_KEY'] = "your-api-key"
+os.environ['LANGFUSE_SECRET_KEY'] = "your-api-key"
+os.environ['LANGCHAIN_API_KEY'] = "your-api-key"
+
 if LANGFUSE:
     os.environ["LANGFUSE_HOST"] = "https://cloud.langfuse.com"
     os.environ['LANGCHAIN_TRACING_V2'] = "false"

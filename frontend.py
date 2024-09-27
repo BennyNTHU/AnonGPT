@@ -3,11 +3,19 @@ import re
 import random
 import gradio as gr
 from langfuse.callback import CallbackHandler
-import fastapi
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 # import api # must import
 from model import AnonGPT
 from config import database_path, anon_base_model, LANGFUSE, MAX_OUTPUT_TOKEN_LIMIT
+
+import web.routes as routes
+import web.routes.gradio_client as gradio_client
+import web.routes.html_client as html_client
+from web.web_service import WebService
+from web.auto_refresh_cookie import CookieRefreshMiddleware
 
 
 def extract_image_paths(reply_content):
@@ -31,7 +39,6 @@ MAX_INPUT_LIMIT = 500 # only in front end; limit the input length
 langfuse_handler = CallbackHandler() if LANGFUSE else None
 
 def use_anon_gpt(SESSION_ID = "INTERNET"):
-
     # For fun
     program_helper = random.choice(['ChatGPT', 'Claude', 'Copilot', 'Pastel*Palettes的大和麻彌學姐', '虹咲學園的天王寺璃奈同學', '結丘女中的若菜四季同學'])
 
@@ -80,6 +87,7 @@ def use_anon_gpt(SESSION_ID = "INTERNET"):
 
     # Create the chatbot
     chihaya_anon = anon_gpt.create_chatbot()
+
     return {
         "anon_gpt": anon_gpt,
         "chihaya_anon": chihaya_anon
@@ -116,6 +124,8 @@ def add_message(state, history, message):
     return history, gr.MultimodalTextbox(value=None, interactive=False)
 
 def agent_response(state, history):
+    history[-1][1] = "真的假的"
+    return history
     # Get the latest user input and file paths
     user_text_input = history[-1][0]
     file_paths = history[-1][1]
@@ -169,33 +179,102 @@ def agent_response(state, history):
 
 # main program
 
-# set layout and background by css
-background_css="""
-    .gradio-container { 
-        background: url('file=./media/room.png'); 
-        background-size: cover; 
-        background-repeat: no-repeat;
-        background-position: center;
-        height: 100vh;
-        width: 100%;
-    } 
-    """
+
+def getPublicIdFromRequest(request):
+    user_info = routes.get_user_info_from_request(request.request)
+    return user_info.user_pid if user_info is not None else None
 
 def block_init(request: gr.Request):
-    session = ""
-    temp = use_anon_gpt(session)
-    return {
-        "chihaya_anon": temp.chihaya_anon,
-        "anon_gpt": temp.anon_gpt
+    user_pid = getPublicIdFromRequest(request)
+    temp = use_anon_gpt(user_pid)
+    state = {
+        "chihaya_anon": temp["chihaya_anon"],
+        "anon_gpt": temp["anon_gpt"]
     }
+    if user_pid is None:
+        print(f"進入頁面:訪客")
+        return [state,
+                gr.update(visible=True), 
+                gr.update(visible=False)]
+    else:
+        user = WebService().get_user_by_public_id(user_pid)
+        print(f"進入頁面:{user.email}")
+        return [state,
+                gr.update(visible=False), 
+                gr.update(visible=True)]
 
-with gr.Blocks(fill_height=True, css=background_css) as demo:
+chatbot_block_css = """
+#chatbot {
+    --charbot-avator-size: 200px;
+}
+/*gradio-app { */
+.gradio-container { 
+    background: url('file=./media/room.png'); 
+    background-size: cover; 
+    background-repeat: no-repeat;
+    background-position: center;
+    height: 100vh;
+    width: 100%;
+} 
+
+#chatbot, #chatbot+div:has(#chat-input) {
+    opacity: .95;
+}
+
+#chatbot *:has(> img[alt='user avatar']),
+#chatbot *:has(> img[alt='bot avatar']) {
+    width: var(--charbot-avator-size);
+    height: var(--charbot-avator-size);
+}
+"""
+
+chatbot_block_js = """
+function autoScrollDown() {
+    console.log('run autoScrollDown')
+    let targetNode = document.querySelector('[aria-label="chatbot conversation"]');
+    if (targetNode == null) {
+        return console.error('找不到元素:[aria-label="chatbot conversation"]');
+    }
+    let last_auto_scroll = 0;
+    let last_scroll_top_max = 0;
+    const callback = () => {
+        const scrollTopMax = targetNode.scrollHeight - targetNode.clientHeight;
+        const should_auto_scroll_down =
+            Math.abs(targetNode.scrollTop - last_auto_scroll) < 2 || // 上次是自動滑下來
+            Math.abs(targetNode.scrollTop - last_scroll_top_max) < 2 || // 上次是使用者滑下來(表示中斷過)
+            last_auto_scroll === 0; // 第一次
+        if (should_auto_scroll_down) {
+            last_auto_scroll = scrollTopMax;
+            targetNode.scrollTo({ top: scrollTopMax, behavior: 'smooth' });
+            target_top = -1;
+        }
+        last_scroll_top_max = scrollTopMax;
+    };
+
+    const Observer = new MutationObserver(callback);
+
+    Observer.observe(targetNode, {subtree: true, childList: true });
+}
+"""
+
+with gr.Blocks(fill_height=True, css=chatbot_block_css) as demo:
     state = gr.State({})
-    demo.load(block_init, None, state)
-    chatbot = gr.Chatbot(elem_id="chatbot", bubble_full_width=False, scale=1)
+
+    with gr.Row():
+        with gr.Column(scale=10):
+            ""
+
+        login_btn = gr.Button("Login", visible = True)
+        login_btn.click(fn=None, inputs=None, outputs=None,js="() => location.href='/login/'")
+        logout_btn = gr.Button("Logout", visible = False)
+        logout_btn.click(js="() => location.href='/logout/'")
+
+    chatbot = gr.Chatbot(elem_id="chatbot", bubble_full_width=False, scale=1, avatar_images=["./media/eyes.png", "./media/anon_photo.png"])
+    demo.load(block_init, None, [state, login_btn, logout_btn], js=chatbot_block_js)
 
     # The user's multimodal input (text, markdown, LaTeX, code blocks, image, audio, & video)
-    chat_input = gr.MultimodalTextbox(interactive=True,
+    chat_input = gr.MultimodalTextbox(elem_id="chat-input",
+                                      interactive=True,
                                       file_count="multiple",
                                       placeholder="Enter message or upload file...", 
                                       show_label=False)
@@ -207,7 +286,9 @@ with gr.Blocks(fill_height=True, css=background_css) as demo:
     # Now we have the user input. It is submitted to the agent_response function with the updated chatbot as an input argument, 
     # Gradio then updates the chatbot with the outputs from the agent_response function.
     bot_msg = chat_msg.then(agent_response, [state, chatbot], chatbot, api_name="bot_response")
-    bot_msg.then(lambda: gr.MultimodalTextbox(interactive=True), None, [chat_input])
+    is_reactive = bot_msg.then(lambda: gr.MultimodalTextbox(interactive=True), None, [chat_input])
+    # 可互動後重新聚焦至input，省去滑鼠點擊input的動作
+    is_reactive.then(fn=None,js="() => document.querySelector('#chat-input textarea').focus()")
 
     # The user can press like or dislike for the response
     chatbot.like(print_like_dislike, state, None)
@@ -219,8 +300,23 @@ with gr.Blocks(fill_height=True, css=background_css) as demo:
     除此之外不可以讀取其他資料夾的資料
 """
 
-web_allowed_paths = ["/tmp/", 
-                     os.path.abspath(os.getcwd()) + "/agent/agent_output", 
-                     os.path.abspath(os.getcwd()) + "/media"]
-app = fastapi.FastAPI()
-app = gr.mount_gradio_app(app, demo, "/", allowed_paths=web_allowed_paths, max_file_size='500kb')
+media_path = os.path.abspath(os.getcwd()) + "/media"
+agent_output_path = os.path.abspath(os.getcwd()) + "/agent/agent_output"
+web_allowed_paths = ["/tmp/", agent_output_path, media_path]
+max_file_size = '500kb'
+
+app = FastAPI()
+app.mount("/media", StaticFiles(directory="media"))
+
+# apis
+app.include_router(routes.user.router)
+
+# pages(html file or gradio)
+app.include_router(html_client.router)
+#app = gradio_client.mount_gradio_app_to_fastapi(app)
+
+# 順序要求放在最後
+app = gr.mount_gradio_app(app, demo, "/", allowed_paths=web_allowed_paths, max_file_size=max_file_size)
+
+# 保持登入狀態
+app.add_middleware(CookieRefreshMiddleware)

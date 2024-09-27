@@ -1,0 +1,297 @@
+:root {
+    --site-color-link: #356bff;
+    --site-color-main: #1fa340;
+    --site-color-main-sub: #fefff6;
+    --site-color-sub: #7a7d80;
+    --site-color-sub-sub: #fefff6;
+    --site-color-border: #8884;
+    --site-color-text: #444;
+}
+
+html,
+body {
+    height: 100%;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    margin: auto;
+    padding: 2rem;
+    border-radius: .5rem;
+    width: 25rem;
+    background-color: #dde4;
+    color: var(--site-color-text);
+}
+
+form>*:not(:first-child) {
+    margin-top: .75rem;
+}
+
+.form-title {
+    font-size: 28px;
+    font-weight: bold;
+    margin: 1rem auto;
+    color: var(--site-color-main);
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.form-field>.input-icon {
+    position: absolute;
+    height: calc(1em + .375rem);
+    width: calc(1em + .375rem);
+    /*  故意不去計算框線的高 */
+    margin: calc(.25rem + calc(1em * .5));
+}
+
+/* height = 1.5em + .625rem * 2 + 1px * 2 = (24 + 20 + 2)px = 46px = 2.875rem (實際上會因為border而變動) */
+.form-field>input {
+    padding: .625rem 1.25rem .625rem 46px;
+    background-color: #fff;
+    border: 1px solid var(--site-color-border);
+    border-radius: .25rem;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--site-color-text);
+}
+
+.form-field>input:visited,
+.form-field>input:focus-visible,
+.form-field>input:focus,
+.form-field>input:focus-within {
+    border-color: var(--site-color-main);
+    outline-color: var(--site-color-main);
+}
+
+.btn {
+    padding: .5rem .75rem;
+    margin: .375rem 0;
+    border-radius: .25rem;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.main-btn {
+    background-color: var(--site-color-main);
+    color: var(--site-color-main-sub);
+    border: 2px solid var(--site-color-main);
+}
+
+.main-btn:hover {
+    background-color: color-mix(in srgb, var(--site-color-main) 90%, #000);
+    border: 2px solid color-mix(in srgb, var(--site-color-main) 90%, #000);
+}
+
+.main-btn[disabled] {
+    cursor: progress;
+    background-color: color-mix(in srgb, var(--site-color-main) 50%, #fff);
+    border: 2px solid color-mix(in srgb, var(--site-color-main) 50%, #fff);
+}
+
+.sub-btn {
+    background-color: var(--site-color-sub);
+    color: var(--site-color-sub-sub);
+    border: 2px solid var(--site-color-sub);
+}
+
+.sub-btn:hover {
+    background-color: color-mix(in srgb, var(--site-color-sub) 90%, #000);
+    border: 2px solid color-mix(in srgb, var(--site-color-sub) 90%, #000);
+}
+
+.sub-btn[disabled] {
+    cursor: progress;
+    background-color: color-mix(in srgb, var(--site-color-sub) 50%, #fff);
+    border: 2px solid color-mix(in srgb, var(--site-color-sub) 50%, #fff);
+}
+
+.page-container {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+.flex-end {
+    display: flex;
+    justify-content: end;
+}
+
+.flex-center {
+    display: flex;
+    justify-content: center;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.a-link {
+    color: var(--site-color-link);
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.a-link:hover {
+    text-decoration: underline;
+}
+
+.char-icon-container {
+    border: 2px solid currentColor;
+    border-radius: 100%;
+    display: inline-block;
+    line-height: 1;
+    padding: .1em;
+    margin: 0;
+    text-align: center;
+    --__size: calc(1em + .1em);
+    width: var(--__size);
+    height: var(--__size);
+    /*background-color: rgb(122, 194, 228);
+    color: #fff;*/
+    font-family: sans-serif;
+    font-weight: bold;
+    cursor: help;
+    vertical-align: middle;
+}
+
+.char-icon-container > * {
+    vertical-align: middle;
+}
+
+.modal-container {
+    position: fixed;
+    width: 100vw;
+    height: 100vh;
+    box-sizing: border-box;
+    background: #8888;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    top: 0;
+}
+
+.modal-title {
+    font-size: 24px;
+    padding: 1.5rem 1rem .375rem 1rem;
+    background: #fff;
+    border-radius: .5rem .5rem 0 0;
+    text-align: start;
+    font-weight: bolder;
+    border-bottom: 2px solid #bbb4;   
+    display: flex;
+    align-items: center; 
+}
+
+.modal-title::before {
+    --__color: #8bf;
+    --__size: .375rem;
+    content: "";
+    border: var(--__size) solid var(--__color);
+    outline: 2px solid var(--__color);
+    outline-offset: 2px;
+    border-radius: 100%;
+    width: var(--__size);
+    height: var(--__size);
+    display: inline-block;
+    margin: auto .75rem auto .25rem;
+    vertical-align: middle;
+    box-sizing: border-box;
+    animation: twinkle ease-in-out 2000ms infinite;
+
+}
+
+@keyframes twinkle {
+    from {
+        opacity: 1;
+    }
+    50%{
+        opacity: .6;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.modal-content {
+    font-size: 18px;
+    color: #444;
+    padding: 1rem 2rem;
+    min-height: 5rem;
+    background: #fff;
+    text-align: start;
+}
+
+.modal-footer {
+    padding: .375rem 1rem;
+    background: #fff;
+    border-radius: 0 0 .5rem .5rem;
+    display: flex;
+    justify-content: end;
+    border-top: 2px solid #bbb4;
+}
+
+.modal-close-btn {
+    flex: 1 0 0;
+    max-width: 12rem;
+    color: #fff;
+    background-color: #8bf;
+}
+
+.modal {margin: auto;
+    min-width: 30rem;
+    width: fit-content;
+}
+
+.success-modal > *.modal-title::before {
+    --__color: #8f8;
+}
+
+.warning-modal > *.modal-title::before {
+    --__color: #fc6;
+}
+
+.border-radius-group {
+    display: flex;
+}
+
+.border-radius-item:not(*:first-child) {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.border-radius-item:not(*:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.text-nowrap {
+    white-space: nowrap;
+}
+
+.btn-container {
+    display: flex;
+    justify-content: space-around;
+} 
+
+.btn-container > .btn {
+    flex: 1 0 0;
+}
+
+.btn-container > .btn:not(*:first-child) {
+    margin-left: .25rem;
+}
+
+input[readonly],
+input[disabled] {
+    background-color: #8884;
+}
